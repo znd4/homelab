@@ -12,23 +12,11 @@
 # impersonate the unlock prompt. So:
 #   - the key is dedicated to the initrd and is never the real host key;
 #   - it listens on its own port, so known_hosts never confuses the two keys;
-#   - the forced command only answers password prompts; no shell is exposed;
-#   - the forced command needs a terminal (`ssh -t`), see forcedCommand.
-#
-# Every LUKS device gets `tries=0` (ask again until the passphrase is
-# correct). Each SSH session that closes counts as one attempt, also an empty
-# one. With the systemd default (3 tries), dropped sessions put the machine in
-# emergency mode, which is on the local console only. Only a holder of an
-# admin SSH key can make an attempt, so unlimited tries do not help an attacker.
+#   - the forced command only answers password prompts; no shell is exposed.
 # See https://wiki.nixos.org/wiki/Remote_disk_unlocking
 { config, lib, ... }:
 let
   cfg = config.homelab.remoteUnlock;
-  # The agent runs only on a terminal. Without one, the agent reads EOF, sends
-  # an empty passphrase, and repeats this for each new prompt. It also does not
-  # stop when the client disconnects, so it blocks all later attempts. On a
-  # terminal, a disconnect sends SIGHUP and the agent stops.
-  forcedCommand = "if test -t 0; then exec systemd-tty-ask-password-agent --watch; else echo use ssh -t >&2; exit 1; fi";
 in
 {
   options.homelab.remoteUnlock = {
@@ -41,14 +29,6 @@ in
       type = lib.types.port;
       default = 2222;
     };
-    authorizedKeys = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [ ];
-      description = ''
-        SSH public keys that can answer the passphrase prompt. Must not be
-        empty.
-      '';
-    };
     hostKey = lib.mkOption {
       # A string, not a path: a path would copy the private key into the
       # world-readable nix store.
@@ -57,8 +37,7 @@ in
       description = ''
         Private initrd host key on the *running* system. It is copied into the
         initrd when the bootloader is installed. Generate it per host before
-        install, with its own key (not the system's host key):
-        `ssh-keygen -t ed25519 -N "" -f /etc/secrets/initrd/ssh_host_ed25519_key`.
+        install; see docs/bootstrap.md.
       '';
     };
     kernelModules = lib.mkOption {
@@ -81,25 +60,10 @@ in
     };
   };
 
-  # Extend the submodule of every LUKS device (also devices that disko adds).
-  options.boot.initrd.luks.devices = lib.mkOption {
-    type = lib.types.attrsOf (
-      lib.types.submodule {
-        config.crypttabExtraOpts = lib.mkIf cfg.enable [ "tries=0" ];
-      }
-    );
-  };
-
   config = lib.mkIf cfg.enable {
     assertions = [
       {
-        assertion = cfg.authorizedKeys != [ ];
-        message = "homelab.remoteUnlock.authorizedKeys is empty, so nobody could unlock the disk over SSH.";
-      }
-      {
-        # reportPath, not enable: nixpkgs 25.11 (znd4/nixfiles) has no
-        # hardware.facter.enable.
-        assertion = config.hardware.facter.reportPath != null || cfg.kernelModules != [ ];
+        assertion = config.hardware.facter.enable || cfg.kernelModules != [ ];
         message = "homelab.remoteUnlock: no facter report and no kernelModules, so the initrd would have no NIC driver.";
       }
     ];
@@ -123,8 +87,10 @@ in
         inherit (cfg) port;
         hostKeys = [ cfg.hostKey ];
         authorizedKeys = map (
-          k: ''command="${forcedCommand}",no-port-forwarding,no-agent-forwarding,no-X11-forwarding '' + k
-        ) cfg.authorizedKeys;
+          k:
+          ''command="systemd-tty-ask-password-agent --watch",no-port-forwarding,no-agent-forwarding,no-X11-forwarding ''
+          + k
+        ) config.homelab.authorizedKeys;
       };
     };
   };
