@@ -34,8 +34,9 @@ in
   testScript = ''
     machine.wait_for_unit("multi-user.target")
 
+    machine.log(machine.succeed("ip -br link"))
     iface = machine.succeed(
-        "ip -o link | awk -F': ' '/link\\/ether ${mac}/ { print $2; exit }'"
+        "grep -lx ${mac} /sys/class/net/*/address | xargs -r dirname | xargs -r basename"
     ).strip()
     machine.log(f"WoL NIC: {iface}")
 
