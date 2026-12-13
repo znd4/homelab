@@ -70,8 +70,7 @@ in
       wants = [ "network-online.target" ];
       path = [
         pkgs.ethtool
-        pkgs.iproute2
-        pkgs.gnugrep
+        pkgs.coreutils
         pkgs.gawk
       ];
       serviceConfig = {
@@ -79,7 +78,13 @@ in
         RemainAfterExit = true;
       };
       script = ''
-        iface=$(ip -o link | awk -F': ' 'tolower($0) ~ /link\/ether ${mac}/ { print $2; exit }')
+        iface=
+        for f in /sys/class/net/*/address; do
+          if [ "$(cat "$f")" = "${mac}" ]; then
+            iface=$(basename "$(dirname "$f")")
+            break
+          fi
+        done
         if [ -z "$iface" ]; then
           echo "no interface with MAC ${mac}" >&2
           exit 1
