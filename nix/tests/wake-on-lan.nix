@@ -6,7 +6,9 @@
 # QEMU cannot power a VM back on from a magic packet, so this only checks the
 # OS side: the NIC is armed for magic packets after boot and after
 # NetworkManager activates it, and it keeps its predictable name.
-# The NIC is an emulated e1000: virtio-net has no Wake-on-LAN support.
+# The NIC is an emulated rtl8139 (driver 8139cp). Of QEMU's NICs it is the
+# only one that arms WoL: virtio-net has none, and e1000, e1000e and igb
+# refuse `wol g` (e1000 even though it reports `Supports Wake-on: umbg`).
 { self }:
 { ... }:
 let
@@ -16,7 +18,7 @@ in
   name = "homelab-wake-on-lan";
 
   nodes.machine =
-    { pkgs, ... }:
+    { lib, ... }:
     {
       imports = [ self.nixosModules.wakeOnLan ];
       homelab.wakeOnLan = {
@@ -25,9 +27,12 @@ in
         macAddress = "52:54:00:AA:BB:CC";
       };
       networking.networkmanager.enable = true;
+      # The test framework turns predictable names off (eth0, eth1, ...);
+      # the module must keep them, so turn them back on.
+      networking.usePredictableInterfaceNames = lib.mkForce true;
       virtualisation.qemu.options = [
         "-netdev user,id=wol"
-        "-device e1000,netdev=wol,mac=${mac}"
+        "-device rtl8139,netdev=wol,mac=${mac}"
       ];
     };
 
