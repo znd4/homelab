@@ -4,6 +4,7 @@
   imports = [
     ./base.nix
     ./remote-unlock.nix
+    ./wake-on-lan.nix
     ./reverse-proxy.nix
     ./services/cups.nix
     ./services/dns.nix

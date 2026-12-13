@@ -76,6 +76,11 @@
         };
 
       flake = {
+        # Standalone modules, for machines outside this repo (e.g. znd4/nixfiles).
+        # They use nothing else from homelab.
+        nixosModules.remoteUnlock = ./nix/modules/remote-unlock.nix;
+        nixosModules.wakeOnLan = ./nix/modules/wake-on-lan.nix;
+
         nixosModules.default = {
           imports = [
             disko.nixosModules.disko
@@ -112,6 +117,9 @@
           );
           remote-unlock-vm = nixpkgs.legacyPackages.x86_64-linux.testers.runNixOSTest (
             import ./nix/tests/remote-unlock.nix { inherit self; }
+          );
+          wake-on-lan-vm = nixpkgs.legacyPackages.x86_64-linux.testers.runNixOSTest (
+            import ./nix/tests/wake-on-lan.nix { inherit self; }
           );
         };
 

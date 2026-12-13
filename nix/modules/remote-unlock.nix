@@ -41,6 +41,15 @@ in
       type = lib.types.port;
       default = 2222;
     };
+    authorizedKeys = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = ''
+        SSH public keys that can answer the passphrase prompt. On homelab hosts
+        this defaults to `homelab.authorizedKeys` (see base.nix). Hosts that
+        import only this module must set it.
+      '';
+    };
     hostKey = lib.mkOption {
       # A string, not a path: a path would copy the private key into the
       # world-readable nix store.
@@ -84,6 +93,10 @@ in
   config = lib.mkIf cfg.enable {
     assertions = [
       {
+        assertion = cfg.authorizedKeys != [ ];
+        message = "homelab.remoteUnlock.authorizedKeys is empty, so nobody could unlock the disk over SSH.";
+      }
+      {
         assertion = config.hardware.facter.enable || cfg.kernelModules != [ ];
         message = "homelab.remoteUnlock: no facter report and no kernelModules, so the initrd would have no NIC driver.";
       }
@@ -109,7 +122,7 @@ in
         hostKeys = [ cfg.hostKey ];
         authorizedKeys = map (
           k: ''command="${forcedCommand}",no-port-forwarding,no-agent-forwarding,no-X11-forwarding '' + k
-        ) config.homelab.authorizedKeys;
+        ) cfg.authorizedKeys;
       };
     };
   };
