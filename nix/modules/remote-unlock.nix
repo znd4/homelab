@@ -97,7 +97,9 @@ in
         message = "homelab.remoteUnlock.authorizedKeys is empty, so nobody could unlock the disk over SSH.";
       }
       {
-        assertion = config.hardware.facter.enable || cfg.kernelModules != [ ];
+        # reportPath, not enable: nixpkgs 25.11 (znd4/nixfiles) has no
+        # hardware.facter.enable.
+        assertion = config.hardware.facter.reportPath != null || cfg.kernelModules != [ ];
         message = "homelab.remoteUnlock: no facter report and no kernelModules, so the initrd would have no NIC driver.";
       }
     ];
