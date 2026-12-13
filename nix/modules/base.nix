@@ -62,6 +62,8 @@ in
       trusted-users = [ "@wheel" ];
     };
 
+    homelab.remoteUnlock.authorizedKeys = lib.mkDefault cfg.authorizedKeys;
+
     users.mutableUsers = false;
     users.users.${cfg.adminUser} = {
       isNormalUser = true;

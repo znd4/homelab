@@ -44,12 +44,13 @@ jobs:
   # NixOS VM tests. They need KVM, which GitHub's Linux runners provide.
   #   dns-vm: DNS records, VIP failover, Caddy -> CUPS.
   #   remote-unlock-vm: LUKS root unlocked over SSH in the initrd.
+  #   wake-on-lan-vm: NIC armed for magic packets, also under NetworkManager.
   vm-test:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        check: [dns-vm, remote-unlock-vm]
+        check: [dns-vm, remote-unlock-vm, wake-on-lan-vm]
     steps:
       - uses: actions/checkout@v4
       - name: Enable KVM
