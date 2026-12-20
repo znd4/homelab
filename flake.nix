@@ -3,7 +3,7 @@
 
   inputs = {
     flake-parts.url = "github:hercules-ci/flake-parts";
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     nixos-generators = {
       url = "github:nix-community/nixos-generators";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -57,9 +57,22 @@
             packages.default = pkgs.hello;
           };
         flake = {
-          # The usual flake attributes can be defined here, including system-
-          # agnostic ones like nixosModule and system-enumerating ones, although
-          # those are more easily expressed in perSystem.
+          # Standalone NixOS modules, for machines outside this repo (e.g.
+          # znd4/nixfiles). Each uses nothing else from homelab.
+          nixosModules.remoteUnlock = ./nix/modules/remote-unlock.nix;
+          nixosModules.wakeOnLan = ./nix/modules/wake-on-lan.nix;
+
+          # NixOS VM tests (need KVM):
+          #   nix build .#checks.x86_64-linux.remote-unlock-vm
+          checks.x86_64-linux = {
+            remote-unlock-vm = nixpkgs.legacyPackages.x86_64-linux.testers.runNixOSTest (
+              import ./nix/tests/remote-unlock.nix { inherit self; }
+            );
+            wake-on-lan-vm = nixpkgs.legacyPackages.x86_64-linux.testers.runNixOSTest (
+              import ./nix/tests/wake-on-lan.nix { inherit self; }
+            );
+          };
+
           nixosModules.corednsMachine = {
             imports = [
               nixos-generators.nixosModules.all-formats

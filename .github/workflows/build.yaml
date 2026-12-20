@@ -41,3 +41,24 @@ jobs:
           retention-days: 7
           # Optional: Compression level (0-9)
           compression-level: 9
+
+  # NixOS VM tests. They need KVM, which GitHub's Linux runners provide.
+  #   remote-unlock-vm: LUKS root unlocked over SSH in the initrd.
+  #   wake-on-lan-vm: NIC armed for magic packets, also under NetworkManager.
+  vm-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [remote-unlock-vm, wake-on-lan-vm]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: DeterminateSystems/nix-installer-action@main
+        with:
+          determinate: true
+      - uses: DeterminateSystems/flakehub-cache-action@main
+      - run: nix build --print-build-logs .#checks.x86_64-linux.${{ matrix.check }}
