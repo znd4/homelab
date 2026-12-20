@@ -17,7 +17,7 @@ let
   # qemu-common.nix: 52:54:00:12:<vlan>:<node index>. Nodes sort by name, so server is 2.
   serverMac = "52:54:00:12:01:02";
   # Test-only initrd host key. On a real host the key is a file on disk (see
-  # the hostKey option). In the test it must exist when the disk image is built,
+  # docs/bootstrap.md). In the test it must exist when the disk image is built,
   # because the image build installs the bootloader for all specialisations.
   initrdHostKey = pkgs.runCommand "initrd-test-host-key" { } ''
     ${pkgs.openssh}/bin/ssh-keygen -q -t ed25519 -N "" -f $out
@@ -30,8 +30,12 @@ in
     server =
       { ... }:
       {
-        # On its own, as a machine outside this repo imports it.
-        imports = [ self.nixosModules.remoteUnlock ];
+        imports = [ self.nixosModules.default ];
+        _module.args = {
+          homelabHosts = { };
+          flakeRev = "test-rev";
+          flakeLastModified = 1;
+        };
 
         virtualisation = {
           emptyDiskImages = [ 512 ];
@@ -43,10 +47,11 @@ in
         boot.loader.systemd-boot.enable = true;
         environment.systemPackages = [ pkgs.cryptsetup ];
 
-        homelab.remoteUnlock = {
+        homelab = {
           authorizedKeys = [ keys.snakeOilEd25519PublicKey ];
+          lanAddress = serverIp;
           # Off in the first boot, which has no encrypted disk.
-          enable = lib.mkDefault false;
+          remoteUnlock.enable = lib.mkDefault false;
         };
         networking.useNetworkd = lib.mkForce false;
 

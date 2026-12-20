@@ -45,8 +45,9 @@ in
       type = lib.types.listOf lib.types.str;
       default = [ ];
       description = ''
-        SSH public keys that can answer the passphrase prompt. Must not be
-        empty.
+        SSH public keys that can answer the passphrase prompt. On homelab hosts
+        this defaults to `homelab.authorizedKeys` (see base.nix). Hosts that
+        import only this module must set it.
       '';
     };
     hostKey = lib.mkOption {
@@ -57,8 +58,7 @@ in
       description = ''
         Private initrd host key on the *running* system. It is copied into the
         initrd when the bootloader is installed. Generate it per host before
-        install, with its own key (not the system's host key):
-        `ssh-keygen -t ed25519 -N "" -f /etc/secrets/initrd/ssh_host_ed25519_key`.
+        install; see docs/bootstrap.md.
       '';
     };
     kernelModules = lib.mkOption {
